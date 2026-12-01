@@ -26,9 +26,10 @@ const mindarThree = new MindARThree({
 
 const { renderer, scene, camera } = mindarThree;
 
-// Enable tone mapping for realistic GLTF materials
+// Enable tone mapping and keep WebGL background transparent so camera video shows through
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
+renderer.setClearColor(0x000000, 0);
 
 // Add ambient & directional lights for rich character illumination
 const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
@@ -122,9 +123,19 @@ async function startAR() {
       console.warn('Initial camera start failed, attempting user-facing camera fallback...', firstErr);
       statusText.textContent = 'Environment camera not found, trying front webcam...';
 
+      // Clean up any orphaned <video> created by the failed start attempt
+      container.querySelectorAll('video').forEach((v) => v.remove());
+
       // Fallback: Use webcam on laptops/desktops
       mindarThree.shouldFaceUser = true;
       await mindarThree.start();
+    }
+
+    // Ensure video element stays unpaused on mobile browsers (iOS Safari / Chrome)
+    if (mindarThree.video) {
+      mindarThree.video.muted = true;
+      mindarThree.video.setAttribute('playsinline', '');
+      await mindarThree.video.play().catch(() => {});
     }
 
     startBtn.style.display = 'none';

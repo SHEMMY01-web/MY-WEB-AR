@@ -13,7 +13,20 @@ body {
   width: 100vw;
   height: 100vh;
   position: relative;
+  z-index: 0;
+  isolation: isolate;
   overflow: hidden;
+  background: transparent;
+}
+
+#ar-container video {
+  z-index: 0 !important;
+}
+
+#ar-container canvas,
+#ar-container > div {
+  z-index: 1 !important;
+  pointer-events: none;
 }
 
 #ui-overlay {
