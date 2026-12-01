@@ -18,7 +18,7 @@ if (!window.isSecureContext) {
 // Initialize MindARThree with your uploaded target
 const mindarThree = new MindARThree({
   container: container,
-  imageTargetSrc: './targets.mind',
+  imageTargetSrc: '/targets.mind',
   uiLoading: 'yes',
   uiScanning: 'yes',
   uiError: 'yes',
@@ -55,7 +55,7 @@ const loader = new GLTFLoader();
 statusText.textContent = 'Loading 3D character...';
 
 loader.load(
-  './Hip_Hop_Dancing.glb',
+  '/Hip_Hop_Dancing.glb',
   (gltf) => {
     characterModel = gltf.scene;
 
