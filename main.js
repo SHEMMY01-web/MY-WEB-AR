@@ -50,6 +50,7 @@ const anchor = mindarThree.addAnchor(0);
 const clock = new THREE.Clock();
 let mixer = null;
 let characterModel = null;
+let isARStarted = false;
 
 // Load the 3D character (Hip_Hop_Dancing.glb)
 const loader = new GLTFLoader();
@@ -60,25 +61,37 @@ loader.load(
   (gltf) => {
     characterModel = gltf.scene;
 
-    // Scale character to fit comfortably on the 1-unit target marker
-    characterModel.scale.set(0.005, 0.005, 0.005);
+    // Prevent SkinnedMesh from being frustum-culled during dance animations
+    characterModel.traverse((child) => {
+      if (child.isMesh) {
+        child.frustumCulled = false;
+      }
+    });
 
-    // Rotate so the character stands upright on the marker plane
+    // Mixamo GLB animated height is ~1.76 units; scale to ~0.97 units to match the 1-unit target marker
+    characterModel.scale.setScalar(0.55);
+
+    // Rotate so the character stands upright on top of the marker plane (popping out along +Z)
     characterModel.rotation.x = Math.PI / 2;
-    characterModel.position.set(0, -0.4, 0);
+    characterModel.position.set(0, 0, 0);
 
     // Setup animation playback if clips exist
     if (gltf.animations && gltf.animations.length > 0) {
       mixer = new THREE.AnimationMixer(characterModel);
       const action = mixer.clipAction(gltf.animations[0]);
       action.play();
+      mixer.update(0);
       console.log('Started animation:', gltf.animations[0].name);
     }
 
     anchor.group.add(characterModel);
     console.log('3D Character loaded and attached to AR anchor.');
 
-    statusText.textContent = 'Character ready. Click "Start AR" to begin.';
+    if (isARStarted) {
+      statusText.textContent = 'Character ready! Point at your marker image.';
+    } else {
+      statusText.textContent = 'Character ready. Click "Start AR" to begin.';
+    }
     statusText.style.color = '#e2e8f0';
   },
   (progress) => {
@@ -138,8 +151,11 @@ async function startAR() {
       await mindarThree.video.play().catch(() => {});
     }
 
+    isARStarted = true;
     startBtn.style.display = 'none';
-    statusText.textContent = 'Camera active. Point at your marker image.';
+    statusText.textContent = characterModel
+      ? 'Camera active. Point at your marker image.'
+      : 'Camera active. Finishing character download...';
     statusText.style.color = '#ffffff';
 
     // Start render & animation loop
